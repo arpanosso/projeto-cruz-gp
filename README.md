@@ -35,10 +35,7 @@ Formato dos arquivos:
 
 > salve os arquivos na pasta `data` do projeto
 
-### 1 🧹 Preparação de dados
-
-[Faxina dos
-dados](https://arpanosso.github.io/projeto-cruz-gp/faxina.html)
+### 1 🧹 [Preparação de dados](https://arpanosso.github.io/projeto-cruz-gp/data-raw/faxina.html)
 
 ``` r
 library(tidyverse)
@@ -83,7 +80,7 @@ table(base_agregada$year,base_agregada$month)
 #>   2024 1648 1648 1648 1648 1648 1648 1648 1648 1648 1648 1648 1648
 ```
 
-## Mapeando XCO2
+### 2 Mapeando XCO2
 
 ``` r
 amazon |>
@@ -260,7 +257,5 @@ dados_processados |>
 <figcaption aria-hidden="true">Animação mensal do SIF</figcaption>
 </figure>
 
-<figure>
-<img src="img/xco2/xco2_animacao.gif" alt="Animação mensal do XCO2" />
-<figcaption aria-hidden="true">Animação mensal do XCO2</figcaption>
-</figure>
+![Animação mensal do XCO2](img/xco2/xco2_animacao.gif) \### 3 Análises
+Estatísticas
