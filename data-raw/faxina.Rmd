@@ -830,8 +830,8 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 
 ## Agregação das Bases data_set_sif_amazon e data_set_xco2_anomal_sem_tendencia
  
-```{r}
-# Criando o arquivo da base agregada
+```{r,eval=FALSE}
+# # Criando o arquivo da base agregada
 # base_agregada <- grid_am_cut |>
 #   filter(flag_am) |>
 #   select(-flag_am) |>
@@ -842,9 +842,10 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 #   group_by(lon, lat, year) |>
 #   reframe(month = 1:12) |>
 #   mutate(xco2 = 0,
-#          sif = 0)
+#          sif = 0,
+#          anom_xco2=0)
 # 
-# # # Definindo a distância máxima de proximidade entre os pontos para agregação
+# # Definindo a distância máxima de proximidade entre os pontos para agregação
 # dist_max <- 0.25
 # 
 # for(i in 1:nrow(base_agregada)){
@@ -870,8 +871,8 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 # 
 #   ## Critério de preenchimento se distância for menor que dist_max, tire a média,
 #   ## caso contrário, faça a média dos 7 mais póximos
-#   nrow_df_sif <- data_frame_aux_sif |> 
-#     filter(do <= dist_max) |> 
+#   nrow_df_sif <- data_frame_aux_sif |>
+#     filter(do <= dist_max) |>
 #     nrow()
 # 
 #   if(nrow_df_sif != 0){
@@ -897,7 +898,8 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 #   ## organizando os dados em um data.frame
 #   data_frame_aux_xco2 <- data.frame(do=d_xco2[order(d_xco2)], # distância ordenadas
 #                                po=order(d_xco2), # posição em relação ao auxiliar
-#                                xco2=xco2_aux$xco2[order(d_xco2)]) # xco2 específica
+#                                xco2=xco2_aux$xco2[order(d_xco2)],
+#                                anom_xco2=xco2_aux$xco2_anomalia[order(d_xco2)]) # xco2 específica
 # 
 #   ## Critério de preenchimento se distância for menor que dist_max, tire a média,
 #   ## caso contrário, faça a média dos 7 mais póximos
@@ -908,10 +910,20 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 #       filter(do <= dist_max) |>
 #       pull(xco2) |>
 #       mean(na.rm=TRUE)
+#     
+#     base_agregada$anom_xco2[i] = data_frame_aux_xco2 |>
+#       filter(do <= dist_max) |>
+#       pull(anom_xco2) |>
+#       mean(na.rm=TRUE)
 #   } else {
 #     base_agregada$xco2[i] = data_frame_aux_xco2 |>
 #       slice(1:7) |>
 #       pull(xco2) |>
+#       mean(na.rm=TRUE)
+#     
+#     base_agregada$anom_xco2[i] = data_frame_aux_xco2 |>
+#       slice(1:7) |>
+#       pull(anom_xco2) |>
 #       mean(na.rm=TRUE)
 #   }
 # }
@@ -919,8 +931,9 @@ table(data_set_sif_amazon$year, data_set_sif_amazon$month)
 # # # esperado zero para os dois testes abaixo
 # sum(base_agregada$sif  |> is.na())
 # sum(base_agregada$xco2 |> is.na())
+# sum(base_agregada$anom_xco2 |> is.na())
 # nrow(base_agregada)
 # 
 # # Salvando a base agregada
-# write_rds(base_agregada, "data-raw/base-agregada.rds")
+# write_rds(base_agregada, "../data-raw/base-agregada.rds")
 ```

@@ -88,8 +88,8 @@ amazon |>
 
 
 ```{r}
-# Carregando a base agregada
-base_agregada <- read_rds("data-raw/base-agregada.rds")
+# Carregando a base agregada 
+base_agregada <- read_rds("data-raw/base-agregada.rds") 
 table(base_agregada$year,base_agregada$month)
 ```
 
@@ -191,7 +191,10 @@ base_agregada <- base_agregada |>
     sif  = mean(sif, na.rm = TRUE),
     .groups = "drop"
   ) |> 
-  mutate(date = make_date(year, month, 1))
+  mutate(date = make_date(year, month, 1)) |> 
+  group_by(date) |>   # ou ano-mês, se agregou por mês
+  mutate(xco2_anom = xco2 - median(xco2, na.rm = TRUE)) |>
+  ungroup()
 
 base_agregada_wider <- base_agregada |> 
   select(lon, lat, date, xco2) |> 
@@ -260,8 +263,6 @@ amazon |>
   tema_mapa()
 ```
 
-
-
 ### AGRUPAMENTO SIF
 
 ```{r}
@@ -322,6 +323,108 @@ amazon |>
        x = 'Longitude',
        y = 'Latitude') +
   scale_fill_viridis_d() +
+  geom_sf(data = states |> filter(name_region == "Norte"), 
+          fill = NA, 
+          color = "black", 
+          linewidth = 0.05) +
+  tema_mapa()
+```
+
+
+### AGRUPAMENTO ANOMALIA-XCO2 (por latitude)
+
+```{r}
+base_agregada_wider <- base_agregada |>
+  mutate(faixa = cut(lat, 
+                     breaks = seq(-20, 6, by = 5))) |>   # faixas de 2°
+  group_by(faixa, date) |>
+  mutate(xco2_anom = xco2 - median(xco2, na.rm = TRUE)) |>
+  ungroup() |> 
+  select(lon, lat, date, xco2_anom) |> 
+  # group_by(lon, lat, date) |> 
+  # summarise(xco2 = mean(xco2, na.rm = TRUE),.groups = "drop") |> 
+  pivot_wider(names_from = date,
+              values_from = xco2_anom,
+              names_prefix = "data")
+
+
+# mc <- cor(base_agregada_wider |> 
+#             select(-lat, -lon))
+# corrplot::corrplot(mc)
+```
+
+
+```{r}
+da_pad<-decostand(base_agregada_wider, 
+                  method = "standardize",
+                  na.rm=TRUE)
+da_pad_euc<-vegdist(da_pad,"euclidean") 
+da_pad_euc_ward<-hclust(da_pad_euc, method="ward.D2")
+# da_pad_euc_ward$labels <- name_muni
+plot(da_pad_euc_ward, 
+     ylab="Distância Euclidiana",
+     xlab="Acessos", hang=-1,
+     col="blue", las=1,
+     cex=.6,lwd=1.5);box()
+grupo_2_anom<-cutree(da_pad_euc_ward,2)
+grupo_4_anom<-cutree(da_pad_euc_ward,4)
+```
+
+```{r}
+amazon |>
+  ggplot() +
+  geom_sf( color="black",size=.05, show.legend = TRUE) +
+  geom_tile(data = base_agregada_wider |>
+              add_column(grupo_2_anom, grupo_4_anom),
+            aes(lon, lat, fill = as_factor(grupo_4_anom))) +
+  labs(fill = 'Agrupamento',
+       x = 'Longitude',
+       y = 'Latitude') +
+  scale_fill_viridis_d() +
+  geom_sf(data = states |> filter(name_region == "Norte"), 
+          fill = NA, 
+          color = "black", 
+          linewidth = 0.05) +
+  tema_mapa()
+```
+```{r}
+amazon |>
+  ggplot() +
+  geom_sf( color="black",size=.05, show.legend = TRUE) +
+  geom_tile(data = base_agregada_wider |>
+              add_column(grupo_2_anom, grupo_4_anom),
+            aes(lon, lat, fill = as_factor(grupo_2_anom))) +
+  labs(fill = 'Agrupamento',
+       x = 'Longitude',
+       y = 'Latitude') +
+  scale_fill_viridis_d() +
+  geom_sf(data = states |> filter(name_region == "Norte"), 
+          fill = NA, 
+          color = "black", 
+          linewidth = 0.05) +
+  tema_mapa()
+```
+
+
+```{r}
+amazon |>
+  ggplot() +
+  geom_sf( color="black",size=.05, show.legend = TRUE) +
+  geom_tile(data = base_agregada |>
+              mutate(faixa = cut(lat, 
+                                 breaks = seq(-20, 6, by = 2))) |>   # faixas de 2°
+              group_by(faixa, date) |>
+              mutate(xco2_anom = xco2 - median(xco2, na.rm = TRUE)) |>
+              ungroup() |> 
+              group_by(lon, lat) |> 
+              summarise(
+                xco2_anom = mean(xco2_anom, na.rm=TRUE)
+              ) |> ungroup(),
+            aes(lon, lat, fill = xco2_anom)) +
+  labs(fill = 'Agrupamento',
+       x = 'Longitude',
+       y = 'Latitude') +
+  scale_fill_viridis_c() +
   geom_sf(data = states |> filter(name_region == "Norte"), 
           fill = NA, 
           color = "black", 
